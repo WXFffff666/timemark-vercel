@@ -1,12 +1,8 @@
 name: Daily DB backup
 
 on:
-  schedule:
-    # 每日 03:20 UTC（北京 11:20）：错峰于 03:00/03:05/03:15/03:30/03:45。
-    # timemark 是提醒系统——事件/联系人/用药/习惯等 70 张表的个人核心数据，
-    # githubBackup() 只是 Docker 时代 SQLite 备份的残留空壳（仅 SELECT COUNT），
-    # Neon 时代**没有**自动备份——本 workflow 补上。PITR Hobby 仅 6h 窗口。
-    - cron: "20 3 * * *"
+  # 自动备份暂停：2026-12-30，项目未在当前 Vercel / Cloudflare 部署。
+  # 保留手工备份；重新部署时请恢复原 cron（见 Git 历史）。
   workflow_dispatch:
 
 # 兜底步骤要向 backups 分支提交 dump——默认 GITHUB_TOKEN 只读，需要显式放行

@@ -2,8 +2,8 @@
 
 on:
   schedule:
-    # 每日 04:30 UTC（北京 12:30）：所有仓库的 DB 备份（03:00-03:45 UTC）完成后
-    # 一个半小时，检查它们的运行结果——未运行/失败的仓库自动重试 dispatch，
+    # 每日 04:30 UTC（北京 12:30）：InkIsle 的 DB 备份（03:00 UTC）完成后
+    # 一个半小时，检查备份运行结果——未运行/失败时自动重试 dispatch，
     # 有任何异常时本 workflow 失败 → GitHub 邮件通知（默认开启）。
     - cron: "30 4 * * *"
   workflow_dispatch:
@@ -15,17 +15,17 @@ jobs:
   monitor:
     runs-on: ubuntu-latest
     steps:
-      - name: 检查六仓库备份状态，异常自动重试
+      - name: 检查 InkIsle 备份状态，异常自动重试
         env:
           GH_TOKEN: ${{ secrets.MONITOR_PAT }}
         run: |
-          if [ -z "$MONITOR_PAT" ]; then
+          if [ -z "$GH_TOKEN" ]; then
             echo "::error::Secret MONITOR_PAT 未配置——跨仓库检查需要 repo 权限的 GitHub PAT"
-            echo "::error::创建：GitHub Settings → Developer settings → Personal access tokens → Fine-grained → 勾选这 6 个仓库 + Actions(read/write) 权限，值填入本仓库 Secret MONITOR_PAT"
+            echo "::error::创建：GitHub Settings → Developer settings → Personal access tokens → Fine-grained → 选择 InkIsle + Actions(read/write) 权限，值填入本仓库 Secret MONITOR_PAT"
             exit 1
           fi
-          REPOS="inkisle feedharbor gamehall netlab tidebook timemark-vercel"
-          BRANCHES="main master main main main main master"
+          REPOS="inkisle"
+          BR="main"
           TODAY=$(date -u +%Y-%m-%d)
           FAILS=""
           for R in $REPOS; do
@@ -61,7 +61,7 @@ jobs:
             if [ -n "$FAILS" ]; then
               echo "❌ 异常仓库:$FAILS"
             else
-              echo "✅ 六仓库备份全部正常"
+              echo "✅ InkIsle 备份正常"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           # 有异常 → 本 job 失败 → GitHub 邮件通知（监控闭环的关键：异常必须触达）
@@ -70,6 +70,6 @@ jobs:
       - name: 说明
         if: always()
         run: |
-          echo "本 workflow 每日检查六仓库的备份运行状态。"
+          echo "本 workflow 每日检查 InkIsle 的备份运行状态。"
           echo "异常时：① 自动 dispatch 重试 ② 本 job 失败 → GitHub 邮件通知"
           echo "持续失败请查：gh run view <id> --log-failed（配额/secret/网络三类原因）"
